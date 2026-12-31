@@ -44,7 +44,14 @@ O jogo é **Super Mario World** (reconhecimento imediato da plateia, pré-requis
 | 14 | Consumidor inteligente | Agente Python separado em `agents/world-advisor/` (uv), LangChain + OpenRouter, modelo default `google/gemma-4-31b-it` (pago), dica em pt-BR | LLM fora do caminho determinístico; não existe Gemini gratuito no OpenRouter em 29/11/2026; a variante `:free` deu 429 no pool upstream e os modelos free testados não honraram o structured output; ver [ADR-0002](./docs/adr/0002-world-advisor-python-mcp.md) |
 | 15 | Gatilho do agente | Assina **somente** `game/profile_changed`; dedupe em memória por `(sessionId, profile)` | Non-goal: reagir a telemetria/cada evento; uma dica por perfil distinto por sessão |
 | 16 | Evidência do agente | `openwiki_search`/`openwiki_read` via MCP stdio no escopo `super-mario-world` (até `WORLD_ADVISOR_MAX_PAGES` páginas); `wikiPage` deve ser página lida, senão descarta; falha fechada com no máximo um retry | Nunca inventar segredo; sem publicação sem evidência real |
+| 18 | Segundo jogo (multi-jogo) | **Sonic the Hedgehog 2 (Mega Drive)** via `GameAdapter` e `GameRegistry` (sem duplicar motor); Mario permanece como padrão | Exercita a arquitetura multi-jogo com eventos de anéis, Star Posts e Chaos Emeralds; ver [ADR-0003](./docs/adr/0003-multi-game-strategy.md) |
+| 19 | Perfis em Sonic 2 | `casual`, `completionist`, `speedrunner` determinísticos; **anéis isoladamente nunca determinam perfil** | Evita falso positivo em zonas ricas em anéis como Casino Night |
 | 17 | Contrato de recomendação | `game/recommendations` aceita `source: "progression-advisor"` e `"world-advisor"`; `evidence.wikiPage` obrigatório e `events: string[]` opcional | Uma saída só para as duas origens, contrastáveis na mesma fita |
+
+### Evolução Sonic 2 (Issue #1 — fora de escopo)
+
+- ❌ Zonas intermediárias entre Hill Top e Death Egg nesta v1 (Mystic Cave, Oil Ocean, Metropolis, Sky Chase e Wing Fortress).
+- ❌ Duplicar `EventBus`, `PlayerProfilerService`, `ProgressionAdvisorService` ou `console-ui`.
 
 ## 5. Non-goals (explícitos nas specs)
 
