@@ -254,3 +254,14 @@ Power-ups como "equipamento": **Cape Feather** (voo — ideal para castelos), **
 - **`MqttEventBus`**: ClientProxy falso verifica tópico, envelope, QoS 1, entrega local isolada e drenagem com ack.
 - **Contrato de eventos**: schema/tipo compartilhado — quebrar o payload quebra o build. A CI roda sem broker (`npm test` + `npm run typecheck` + `npm run check:wiki`).
 - **`world-advisor`**: suíte Python (`uv run pytest`) com fakes de MCP, LLM e barramento — sem broker, chave de API ou servidor MCP; job separado na CI.
+
+## 8. Arquitetura multi-jogo (Sonic the Hedgehog 2)
+
+A partir da Issue #1 e do [ADR-0003](./docs/adr/0003-multi-game-strategy.md), o motor separa o que é comum do que é específico de cada jogo:
+
+- **Core compartilhado:** `EventBusService`/`MqttEventBus`, `PlayerProfilerService`, `ProgressionAdvisorService`, `loadKnowledge`, `playthrough-runner.ts`, `console-ui.ts` e `src/domain/game/game-context.ts` (zero IDs fixos de jogo).
+- **Adaptadores por jogo:** `src/domain/games/mario/mario-adapter.ts` (padrão) e `src/domain/games/sonic/sonic-rules.ts` + `sonic-adapter.ts`.
+- **Registro e seleção:** `src/game/game-registry.ts` resolve o jogo com validação *fail-fast* (`UnknownGameError`) e aliases (`mario`, `sonic`, `sonic-2`); `AppModule.forGame(gameId)` compõe o grafo NestJS sem duplicar serviços.
+- **Eventos de Sonic 2 (`game/telemetry/*`):** `checkpoint_activated`, `rings_collected` e `chaos_emerald_collected` (`src/domain/events/sonic-events.ts`), validados por `validate-event.ts`.
+- **Wiki independente:** `openwiki/sonic-the-hedgehog-2/` (7 zonas, 11 atos, 4 power-ups/monitores, 6 chefes e checkpoint `Star Post`) carregada pelo mesmo `loadKnowledge` com checagem de IDs duplicados e referências cruzadas.
+- **Demo multi-jogo:** `npm run demo -- game=sonic-the-hedgehog-2 fita=casual speed=2` (padrão continua sendo Super Mario World).

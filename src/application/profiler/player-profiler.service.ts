@@ -1,9 +1,13 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import {
   GAME_TOPIC,
   type GameEvent,
   type PlayerProfile,
 } from "../../domain/events/game-events.js";
+import {
+  GAME_ADAPTER,
+  type GameAdapter,
+} from "../../domain/game/game-context.js";
 import { EventBusService } from "../event-bus/event-bus.service.js";
 import {
   inferProfile,
@@ -17,10 +21,22 @@ interface ProfileSnapshot {
   signals: string[];
 }
 
+const TELEMETRY_TOPICS = [
+  GAME_TOPIC.areaEntered,
+  GAME_TOPIC.levelStarted,
+  GAME_TOPIC.levelCompleted,
+  GAME_TOPIC.inventoryOpened,
+  GAME_TOPIC.bossEngaged,
+  GAME_TOPIC.checkpointActivated,
+  GAME_TOPIC.ringsCollected,
+  GAME_TOPIC.chaosEmeraldCollected,
+] as const;
+
 /**
- * Assina a telemetria no construtor, agrega os sinais da sessão e publica
+ * Assina a telemetria, agrega os sinais da sessão e publica
  * `game/profile_changed` — na primeira inferência (após o bootstrap) e em
- * mudanças. As regras de inferência são puras (`domain/profiler`).
+ * mudanças. Delega a regra de inferência ao `GameAdapter` injetado; sem
+ * adaptador explícito, mantém a regra padrão original.
  */
 @Injectable()
 export class PlayerProfilerService {
@@ -29,20 +45,11 @@ export class PlayerProfilerService {
 
   constructor(
     @Inject(EventBusService) private readonly bus: EventBusService,
+    @Optional() @Inject(GAME_ADAPTER) private readonly adapter?: GameAdapter,
   ) {
-    this.bus.subscribe(GAME_TOPIC.areaEntered, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.levelStarted, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.levelCompleted, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.inventoryOpened, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.bossEngaged, (e) => this.onTelemetry(e));
-  }
-
-  onModuleInit(): void {
-    this.bus.subscribe(GAME_TOPIC.areaEntered, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.levelStarted, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.levelCompleted, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.inventoryOpened, (e) => this.onTelemetry(e));
-    this.bus.subscribe(GAME_TOPIC.bossEngaged, (e) => this.onTelemetry(e));
+    for (const topic of TELEMETRY_TOPICS) {
+      this.bus.subscribe(topic, (e) => this.onTelemetry(e));
+    }
   }
 
   private onTelemetry(event: GameEvent): void {
@@ -50,7 +57,9 @@ export class PlayerProfilerService {
     const next = observe(state, event);
     this.sessions.set(event.sessionId, next);
 
-    const result: ProfileResult | undefined = inferProfile(next);
+    const result: ProfileResult | undefined = this.adapter
+      ? this.adapter.inferProfile(next)
+      : inferProfile(next);
     if (!result) return;
 
     const previous = this.inferred.get(event.sessionId);

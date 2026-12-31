@@ -4,6 +4,7 @@ import {
   type GameEvent,
   type GameTopic,
 } from "../domain/events/game-events.js";
+import { assertValidTelemetryPayload } from "../domain/events/validate-event.js";
 
 export interface TimedEvent {
   event: GameEvent;
@@ -11,6 +12,7 @@ export interface TimedEvent {
 }
 
 export interface Fita {
+  game?: string;
   sessionId: string;
   timed: TimedEvent[];
 }
@@ -30,6 +32,7 @@ function isTelemetryTopic(topic: unknown): topic is GameTopic {
  */
 export function parseFita(json: string): Fita {
   const raw = JSON.parse(json) as {
+    game?: unknown;
     sessionId?: unknown;
     entries?: unknown;
   };
@@ -39,25 +42,36 @@ export function parseFita(json: string): Fita {
   if (!Array.isArray(raw.entries)) {
     throw new Error("fita: entries deve ser uma lista");
   }
+  if (raw.game !== undefined && (typeof raw.game !== "string" || raw.game.trim().length === 0)) {
+    throw new Error("fita: game inválido");
+  }
+  const game = typeof raw.game === "string" ? raw.game : undefined;
   const timed: TimedEvent[] = raw.entries.map((entry, i) => {
     const record = entry as { topic?: unknown; data?: unknown };
     if (!isTelemetryTopic(record.topic)) {
       throw new Error(`fita: tópico desconhecido na entrada ${i}`);
     }
     const topic = record.topic as GameTopic;
+    const data = (record.data ?? {}) as Record<string, unknown>;
+    assertValidTelemetryPayload(topic, data);
     return {
       event: {
         type: topic,
         sessionId: raw.sessionId as string,
         ts: 0,
-        data: (record.data ?? {}) as Record<string, unknown>,
+        ...(game !== undefined ? { game } : {}),
+        data,
       } as unknown as GameEvent,
       delayMs: typeof (entry as { delayMs?: unknown }).delayMs === "number"
         ? (entry as { delayMs: number }).delayMs
         : 0,
     };
   });
-  return { sessionId: raw.sessionId as string, timed };
+  return {
+    ...(game !== undefined ? { game } : {}),
+    sessionId: raw.sessionId as string,
+    timed,
+  };
 }
 
 const sleep = (ms: number): Promise<void> =>
@@ -86,6 +100,7 @@ export async function runPlaythrough(
       type: event.type,
       sessionId: fita.sessionId,
       ts: elapsed,
+      ...(fita.game !== undefined ? { game: fita.game } : {}),
       data: event.data,
     } as unknown as GameEvent);
     await bus.drain();

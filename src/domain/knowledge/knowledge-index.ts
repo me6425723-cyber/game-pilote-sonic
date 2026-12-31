@@ -50,6 +50,14 @@ export interface KnowledgeBoss {
   defeatedUnlocks: string[];
 }
 
+export interface KnowledgeCheckpoint {
+  id: string;
+  name: string;
+  area: string;
+  level: string;
+  role: string;
+}
+
 export interface KnowledgeIndex {
   game: string;
   areas: KnowledgeArea[];
@@ -57,6 +65,7 @@ export interface KnowledgeIndex {
   switchPalaces: KnowledgeSwitchPalace[];
   powerUps: KnowledgePowerUp[];
   bosses: KnowledgeBoss[];
+  checkpoints?: KnowledgeCheckpoint[];
 }
 
 export function levelsByArea(
@@ -71,6 +80,20 @@ export function levelById(
   id: string,
 ): KnowledgeLevel | undefined {
   return index.levels.find((level) => level.id === id);
+}
+
+export function bossById(
+  index: KnowledgeIndex,
+  id: string,
+): KnowledgeBoss | undefined {
+  return index.bosses.find((boss) => boss.id === id);
+}
+
+export function powerUpById(
+  index: KnowledgeIndex,
+  id: string,
+): KnowledgePowerUp | undefined {
+  return index.powerUps.find((powerUp) => powerUp.id === id);
 }
 
 export function areasInOrder(index: KnowledgeIndex): KnowledgeArea[] {

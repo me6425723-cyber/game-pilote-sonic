@@ -1,0 +1,66 @@
+{
+  "game": "sonic-the-hedgehog-2",
+  "sessionId": "sonic-completionist-demo",
+  "entries": [
+    {
+      "delayMs": 0,
+      "topic": "game/telemetry/area_entered",
+      "data": { "area": "emerald-hill-zone" }
+    },
+    {
+      "delayMs": 200,
+      "topic": "game/telemetry/level_started",
+      "data": { "level": "emerald-hill-zone-1" }
+    },
+    {
+      "delayMs": 200,
+      "topic": "game/telemetry/rings_collected",
+      "data": { "level": "emerald-hill-zone-1", "delta": 56, "total": 56 }
+    },
+    {
+      "delayMs": 200,
+      "topic": "game/telemetry/checkpoint_activated",
+      "data": { "level": "emerald-hill-zone-1", "checkpoint": "star-post-ehz-1", "rings": 56 }
+    },
+    {
+      "delayMs": 250,
+      "topic": "game/telemetry/chaos_emerald_collected",
+      "data": { "emerald": "emerald-1", "source": "special-stage-1", "total": 1 }
+    },
+    {
+      "delayMs": 250,
+      "topic": "game/telemetry/level_completed",
+      "data": { "level": "emerald-hill-zone-1", "exit": "secret", "durationMs": 75000 }
+    },
+    {
+      "delayMs": 200,
+      "topic": "game/telemetry/area_entered",
+      "data": { "area": "chemical-plant-zone" }
+    },
+    {
+      "delayMs": 200,
+      "topic": "game/telemetry/rings_collected",
+      "data": { "level": "chemical-plant-zone-1", "delta": 62, "total": 62 }
+    },
+    {
+      "delayMs": 200,
+      "topic": "game/telemetry/checkpoint_activated",
+      "data": { "level": "chemical-plant-zone-1", "checkpoint": "star-post-cpz-1", "rings": 62 }
+    },
+    {
+      "delayMs": 250,
+      "topic": "game/telemetry/chaos_emerald_collected",
+      "data": { "emerald": "emerald-2", "source": "special-stage-2", "total": 2 }
+    },
+    {
+      "delayMs": 250,
+      "topic": "game/telemetry/area_entered",
+      "data": { "area": "casino-night-zone" }
+    },
+    {
+      "delayMs": 250,
+      "topic": "game/telemetry/boss_engaged",
+      "data": { "boss": "egg-catcher", "level": "casino-night-zone-2" }
+    }
+  ]
+}
